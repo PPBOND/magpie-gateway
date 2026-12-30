@@ -933,9 +933,15 @@ func claudeToRun() (claudeCLI, error) {
 
 // Keep the original pipes, process group, context and working directory.
 // Only cold launches go through the sandbox, including the TUI's MCP child.
-func isolateClaude(cmd *exec.Cmd, tmp string) {
-	cmd.Args = append([]string{"/magpie", "kr58-isolate", tmp, cmd.Path}, cmd.Args[1:]...)
-	cmd.Path = "/magpie"
+func isolateClaude(cmd *exec.Cmd, tmp string) error {
+	// Only the running gateway is known to implement kr58-isolate.
+	launcher, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	cmd.Args = append([]string{launcher, "kr58-isolate", tmp, cmd.Path}, cmd.Args[1:]...)
+	cmd.Path = launcher
+	return nil
 }
 
 func (c claudeCLI) command(ctx context.Context, args ...string) *exec.Cmd {
@@ -1542,7 +1548,10 @@ func (b *subscriptionBridge) startRun(ctx context.Context, req *Request, model, 
 	if tui {
 		cmd.Env = binary.tuiEnv(cmd.Env, configDir)
 	}
-	isolateClaude(cmd, tmp)
+	if err := isolateClaude(cmd, tmp); err != nil {
+		cleanup()
+		return nil, nil, err
+	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		cleanup()

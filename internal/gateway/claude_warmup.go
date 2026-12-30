@@ -62,7 +62,9 @@ func askClaude(ctx context.Context, configDir, model string) error {
 	}
 	defer os.RemoveAll(tmp)
 	cmd := binary.command(ctx, claudeWarmArgs(model)...)
-	isolateClaude(cmd, tmp)
+	if err := isolateClaude(cmd, tmp); err != nil {
+		return err
+	}
 	cmd.Dir = tmp
 	cmd.Stdin = strings.NewReader("hi")
 	env, err := binary.proxied(ctx, cleanClaudeEnv(os.Environ()))
@@ -113,7 +115,9 @@ func askClaudeTUI(ctx context.Context, binary claudeCLI, configDir, model string
 		return err
 	}
 	cmd.Dir = work
-	isolateClaude(cmd, tmp)
+	if err := isolateClaude(cmd, tmp); err != nil {
+		return err
+	}
 	env, err := binary.proxied(ctx, cleanClaudeEnv(os.Environ()))
 	if err != nil {
 		return err
@@ -224,7 +228,9 @@ func claudeUsage(ctx context.Context, configDir string) (string, error) {
 	}
 	defer os.RemoveAll(tmp)
 	cmd := binary.command(ctx, claudeUsageArgs()...)
-	isolateClaude(cmd, tmp)
+	if err := isolateClaude(cmd, tmp); err != nil {
+		return "", err
+	}
 	cmd.Dir = tmp
 	cmd.Stdin = strings.NewReader("")
 	env, err := binary.proxied(ctx, claudeUsageEnv())

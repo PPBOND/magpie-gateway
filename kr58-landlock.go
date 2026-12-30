@@ -22,6 +22,11 @@ func isolatedClaude() error {
 	if filepath.Dir(dir) != "/tmp" || !strings.HasPrefix(filepath.Base(dir), "claude-run-") {
 		return fmt.Errorf("expected private run directory")
 	}
+	// The TUI and MCP helpers re-exec this file under Landlock.
+	helper, err := os.Executable()
+	if err != nil {
+		return err
+	}
 	const read = unix.LANDLOCK_ACCESS_FS_READ_FILE | unix.LANDLOCK_ACCESS_FS_READ_DIR
 	const rx = read | unix.LANDLOCK_ACCESS_FS_EXECUTE
 	const write = unix.LANDLOCK_ACCESS_FS_WRITE_FILE | unix.LANDLOCK_ACCESS_FS_TRUNCATE
@@ -56,7 +61,7 @@ func isolatedClaude() error {
 		rights   uint64
 		optional bool
 	}{
-		{"/magpie", unix.LANDLOCK_ACCESS_FS_READ_FILE | unix.LANDLOCK_ACCESS_FS_EXECUTE, false},
+		{helper, unix.LANDLOCK_ACCESS_FS_READ_FILE | unix.LANDLOCK_ACCESS_FS_EXECUTE, false},
 		{"/usr", rx, false}, {"/etc", read, false}, {"/sys", read, false},
 		{"/dev", read | unix.LANDLOCK_ACCESS_FS_WRITE_FILE, false},
 		{"/config/home", rw, false}, {"/config/cache/magpie/claude-code", rx, false},
